@@ -23,6 +23,9 @@ import fiftyone.core.frame_utils as fofu
 import fiftyone.core.odm as foo
 import fiftyone.core.utils as fou
 
+import os
+from timezonefinder import timezone_at
+
 
 def validate_constraints(
     ftype=None,
@@ -1257,6 +1260,17 @@ class _GeoField(Field):
                 raise ValueError(f"Invalid longitude: {value[0]}")
             if value[1] < -90 or value[1] > 90:
                 raise ValueError(f"Invalid latitude: {value[1]}")
+            if (
+                os.environ.get(
+                    "FIFTYONE_VALIDATE_GEO_ONLY_LAND", "false"
+                ).lower()
+                == "true"
+            ):
+                tz = timezone_at(lng=value[0], lat=value[1])
+                if tz[0:7] == "Etc/GMT":
+                    raise ValueError(
+                        f"User requested all geo data is on land and this lonlat is not: {value[0]} {value[1]}"
+                    )
             return value
 
         return SON([("type", self._TYPE), ("coordinates", value)])
@@ -1271,6 +1285,19 @@ class _GeoField(Field):
                 raise ValueError(
                     f"Invalid latitude: {value['coordinates'][1]}"
                 )
+            if (
+                os.environ.get(
+                    "FIFTYONE_VALIDATE_GEO_ONLY_LAND", "false"
+                ).lower()
+                == "true"
+            ):
+                tz = timezone_at(
+                    lng=value["coordinates"][0], lat=value["coordinates"][1]
+                )
+                if tz[0:7] == "Etc/GMT":
+                    raise ValueError(
+                        f"User requested all geo data is on land and this lonlat is not: {value['coordinates'][0]} {value['coordinates'][1]}"
+                    )
             return value["coordinates"]
 
         return value
