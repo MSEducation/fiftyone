@@ -1253,12 +1253,24 @@ class _GeoField(Field):
 
     def to_mongo(self, value):
         if isinstance(value, dict):
+            if value[0] < -180 or value[0] > 180:
+                raise ValueError(f"Invalid longitude: {value[0]}")
+            if value[1] < -90 or value[1] > 90:
+                raise ValueError(f"Invalid latitude: {value[1]}")
             return value
 
         return SON([("type", self._TYPE), ("coordinates", value)])
 
     def to_python(self, value):
         if isinstance(value, dict):
+            if value["coordinates"][0] < -180 or value["coordinates"][0] > 180:
+                raise ValueError(
+                    f"Invalid longitude: {value['coordinates'][0]}"
+                )
+            if value["coordinates"][1] < -90 or value["coordinates"][1] > 90:
+                raise ValueError(
+                    f"Invalid latitude: {value['coordinates'][1]}"
+                )
             return value["coordinates"]
 
         return value
